@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Jelly Shape — 100 Level Puzzle</title>
+
+  <!-- iOS & Mobile Home Screen (PWA) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Jelly Shape" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- Inline SVG App Icon for Home Screen & Browser Tab -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Crect x='28' y='28' width='68' height='68' rx='20' fill='%2334d399'/%3E%3Crect x='84' y='84' width='68' height='68' rx='20' fill='%2310b981'/%3E%3Crect x='74' y='74' width='32' height='32' rx='8' fill='%2310b981'/%3E%3Crect x='40' y='38' width='28' height='12' rx='6' fill='rgba(255,255,255,0.45)'/%3E%3Ccircle cx='126' cy='54' r='22' fill='%23fb7185'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Crect x='28' y='28' width='68' height='68' rx='20' fill='%2334d399'/%3E%3Crect x='84' y='84' width='68' height='68' rx='20' fill='%2310b981'/%3E%3Crect x='74' y='74' width='32' height='32' rx='8' fill='%2310b981'/%3E%3Crect x='40' y='38' width='28' height='12' rx='6' fill='rgba(255,255,255,0.45)'/%3E%3Ccircle cx='126' cy='54' r='22' fill='%23fb7185'/%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --jelly-1: #34d399;
+      --jelly-2: #10b981;
+      --gold: #fbbf24;
+      --rose: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: rgba(15, 23, 42, 0.88);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: var(--jelly-1);
+    }
+
+    .brand span {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill.hint-pill {
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.4);
+    }
+
+    .game-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      touch-action: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      background: #0b1220;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(148, 163, 184, 0.16);
+      touch-action: none;
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 1.3em;
+      text-align: center;
+      padding: 0 12px;
+    }
+
+    .bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+      background: rgba(15, 23, 42, 0.92);
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      flex: 1;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 12px 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--panel);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--jelly-1), var(--jelly-2));
+      color: #052e16;
+      border: none;
+    }
+
+    button.hint-btn {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 24px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 1.45rem;
+      color: var(--jelly-1);
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-height: 55vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 2px;
+      margin-bottom: 14px;
+    }
+
+    .lvl-item {
+      flex: none;
+      padding: 10px 4px;
+      font-size: 0.85rem;
+      border-radius: 10px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .lvl-item.done {
+      border-color: var(--jelly-1);
+      color: var(--jelly-1);
+    }
+
+    .lvl-item.current {
+      background: var(--jelly-1);
+      color: #052e16;
+      border-color: var(--jelly-1);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>Jelly Shape</h1>
+      <span id="difficultyLabel">Easy • Level 1 / 100</span>
+    </div>
+    <div class="stats">
+      <div class="pill">Moves: <span id="movesCount">0</span></div>
+      <div class="pill hint-pill">💡 <span id="hintsCount">1</span></div>
+    </div>
+  </div>
+
+  <div class="game-area" id="gameArea">
+    <div class="canvas-wrap">
+      <canvas id="board" width="560" height="560"></canvas>
+    </div>
+    <div class="status-line" id="statusLine">Swipe anywhere on the board to slide the jelly.</div>
+  </div>
+
+  <div class="bottombar">
+    <button id="levelsBtn">Levels</button>
+    <button id="resetBtn">Reset</button>
+    <button id="hintBtn" class="hint-btn">Hint 💡</button>
+    <button id="undoBtn">Undo</button>
+  </div>
+
+  <!-- Win Modal -->
+  <div class="overlay" id="winOverlay">
+    <div class="modal">
+      <h2>Level Clear! 🎉</h2>
+      <p id="winText">You matched the strawberries and earned +1 free hint!</p>
+      <div class="modal-actions">
+        <button id="winReplayBtn">Replay</button>
+        <button id="nextLevelBtn" class="primary">Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Selector Modal -->
+  <div class="overlay" id="levelsOverlay">
+    <div class="modal">
+      <h2>Select Level (1–100)</h2>
+      <div class="level-grid" id="levelGrid"></div>
+      <div class="modal-actions">
+        <button id="closeLevelsBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "jelly_shape_netlify_v1";
+      const LEVELS = [{"s":6,"w":[[1,3],[2,4],[3,1],[3,4]],"t":[[1,2],[2,2]],"j":[[3,3],[4,3]],"p":3},{"s":6,"w":[[2,1],[4,3]],"t":[[1,3],[2,3]],"j":[[3,1],[4,1]],"p":4},{"s":6,"w":[[1,3],[3,3]],"t":[[2,1],[2,2]],"j":[[2,1],[3,1]],"p":4},{"s":6,"w":[[1,2],[3,2],[3,3]],"t":[[3,1],[4,1]],"j":[[2,2],[2,3]],"p":4},{"s":6,"w":[[2,1],[2,4],[3,3],[4,1]],"t":[[2,2],[2,3]],"j":[[1,3],[2,3]],"p":4},{"s":6,"w":[[1,4],[2,3],[4,3],[4,4]],"t":[[2,1],[3,1]],"j":[[3,3],[3,4]],"p":4},{"s":6,"w":[[1,1],[1,3],[2,3]],"t":[[4,1],[4,2]],"j":[[1,2],[2,2]],"p":4},{"s":6,"w":[[2,3],[3,4],[4,1],[4,2]],"t":[[3,1],[3,2]],"j":[[3,3],[4,3]],"p":4},{"s":6,"w":[[1,3],[3,2]],"t":[[3,4],[4,4]],"j":[[2,2],[2,3]],"p":4},{"s":6,"w":[[1,4],[2,1],[2,2],[4,3]],"t":[[2,3],[3,3]],"j":[[1,1],[1,2]],"p":5},{"s":6,"w":[[1,1],[1,3],[3,2],[4,4]],"t":[[2,4],[3,4]],"j":[[4,1],[4,2]],"p":5},{"s":6,"w":[[1,2],[2,3],[3,4],[4,4]],"t":[[3,1],[3,2]],"j":[[1,1],[2,1]],"p":5},{"s":6,"w":[[3,2],[4,2],[4,4]],"t":[[2,3],[3,3]],"j":[[3,1],[4,1]],"p":5},{"s":6,"w":[[1,3],[1,4]],"t":[[2,1],[3,1]],"j":[[3,3],[3,4]],"p":6},{"s":6,"w":[[1,4],[2,3]],"t":[[4,3],[4,4]],"j":[[1,1],[2,1]],"p":6},{"s":6,"w":[[1,4],[3,2],[4,1]],"t":[[1,2],[2,2]],"j":[[2,3],[2,4]],"p":5},{"s":6,"w":[[1,1],[1,3],[1,4],[2,4],[3,2],[4,2]],"t":[[3,4],[4,4]],"j":[[2,1],[2,2]],"p":5},{"s":6,"w":[[1,3],[3,2],[3,3],[3,4],[4,1]],"t":[[1,2],[2,2]],"j":[[2,3],[2,4]],"p":5},{"s":6,"w":[[1,2],[1,4],[2,1],[3,3],[3,4],[4,1]],"t":[[3,2],[4,2]],"j":[[2,3],[2,4]],"p":5},{"s":7,"w":[[4,3],[4,4],[5,1]],"t":[[5,2],[5,3]],"j":[[1,2],[2,2]],"p":5},{"s":7,"w":[[1,5],[2,4],[3,3],[4,3]],"t":[[5,2],[5,3]],"j":[[1,2],[2,2]],"p":5},{"s":7,"w":[[2,1],[2,3],[2,4],[5,2]],"t":[[3,4],[4,4]],"j":[[1,4],[1,5]],"p":5},{"s":7,"w":[[2,2],[3,5],[5,3],[5,4]],"t":[[4,2],[4,3]],"j":[[1,2],[1,3]],"p":5},{"s":7,"w":[[2,1],[3,3],[4,2],[4,4],[5,5]],"t":[[3,4],[3,5]],"j":[[1,1],[1,2]],"p":5},{"s":7,"w":[[1,5],[3,1],[4,5],[5,2]],"t":[[2,4],[2,5]],"j":[[2,3],[3,3]],"p":5},{"s":6,"w":[[3,2],[3,4],[4,3],[4,4]],"t":[[1,3],[2,3]],"j":[[4,1],[4,2]],"p":6},{"s":6,"w":[[1,2],[1,3],[1,4],[4,2]],"t":[[2,1],[3,1]],"j":[[4,3],[4,4]],"p":6},{"s":7,"w":[[3,4],[4,1],[4,3]],"t":[[1,3],[2,3]],"j":[[5,1],[5,2]],"p":6},{"s":6,"w":[[1,4],[2,1],[3,3],[4,1],[4,2],[4,3]],"t":[[1,3],[2,3]],"j":[[2,4],[3,4]],"p":7},{"s":6,"w":[[2,2],[2,3],[2,4],[3,4]],"t":[[1,2],[1,3]],"j":[[3,2],[3,3]],"p":7},{"s":6,"w":[[1,3],[1,4],[2,1],[3,1]],"t":[[3,4],[4,4]],"j":[[3,3],[3,4]],"p":7},{"s":6,"w":[[1,2],[1,3],[3,2],[4,2]],"t":[[4,3],[4,4]],"j":[[3,1],[4,1]],"p":7},{"s":7,"w":[[2,4],[3,3],[4,4]],"t":[[4,5],[5,5]],"j":[[3,1],[3,2]],"p":7},{"s":7,"w":[[1,4],[2,4],[2,5],[3,1],[5,2],[5,3]],"t":[[5,4],[5,5]],"j":[[1,2],[2,2]],"p":7},{"s":7,"w":[[3,4],[4,3],[5,5]],"t":[[3,5],[4,5]],"j":[[4,2],[5,2]],"p":7},{"s":7,"w":[[1,3],[4,3],[5,5]],"t":[[1,1],[2,1]],"j":[[5,3],[5,4]],"p":7},{"s":6,"w":[[1,3],[2,1],[3,2],[4,4]],"t":[[4,2],[4,3]],"j":[[1,1],[1,2]],"p":8},{"s":6,"w":[[2,2],[3,2],[4,1]],"t":[[3,4],[4,4]],"j":[[1,1],[2,1]],"p":8},{"s":6,"w":[[1,1],[2,1],[3,2]],"t":[[1,2],[2,2]],"j":[[3,1],[4,1]],"p":9},{"s":7,"w":[[2,5],[3,3],[4,3],[5,4]],"t":[[5,2],[5,3]],"j":[[3,5],[4,5]],"p":10},{"s":7,"w":[[2,5],[3,4],[3,5],[4,2],[4,5],[5,1],[5,3],[5,4]],"t":[[1,3],[1,4],[1,5]],"j":[[3,3],[4,3],[4,4]],"p":8},{"s":7,"w":[[2,4],[2,5],[3,4],[4,1],[4,4],[5,1]],"t":[[4,3],[5,2],[5,3]],"j":[[3,5],[4,5],[5,5]],"p":8},{"s":7,"w":[[1,3],[2,1],[2,3],[2,5],[3,1],[3,5],[4,3],[5,5]],"t":[[4,1],[5,1],[5,2]],"j":[[1,1],[1,2],[2,2]],"p":8},{"s":7,"w":[[1,2],[2,1],[2,2],[2,5],[3,1],[3,4],[4,3],[4,4]],"t":[[4,1],[5,1],[5,2]],"j":[[3,5],[4,5],[5,5]],"p":8},{"s":7,"w":[[1,5],[2,3],[3,2],[3,3],[4,3],[4,5],[5,1],[5,5]],"t":[[1,1],[1,2],[2,1]],"j":[[5,2],[5,3],[5,4]],"p":8},{"s":7,"w":[[1,3],[1,4],[3,5],[4,2],[5,2]],"t":[[2,4],[3,4],[4,4]],"j":[[2,1],[2,2],[3,2]],"p":8},{"s":7,"w":[[1,4],[1,5],[2,2],[2,4],[2,5],[4,1],[5,1],[5,4]],"t":[[1,1],[1,2],[2,1]],"j":[[4,4],[4,5],[5,5]],"p":8},{"s":7,"w":[[1,1],[1,2],[1,3],[1,4],[2,1],[2,4],[3,2],[4,2],[5,5]],"t":[[1,5],[2,5],[3,5]],"j":[[2,2],[2,3],[3,5]],"p":8},{"s":7,"w":[[1,3],[2,5],[3,2],[4,1],[4,2],[5,2],[5,3],[5,4],[5,5]],"t":[[2,1],[2,2],[2,3]],"j":[[3,4],[3,5],[4,5]],"p":8},{"s":7,"w":[[2,1],[3,1],[3,2],[3,4],[4,2],[5,3],[5,4]],"t":[[4,3],[4,4],[4,5]],"j":[[1,4],[1,5],[2,5]],"p":8},{"s":7,"w":[[2,2],[3,2],[3,5],[4,4],[5,5]],"t":[[4,1],[4,2],[5,1]],"j":[[1,4],[1,5],[2,5]],"p":8},{"s":7,"w":[[1,1],[1,3],[2,1],[2,2],[3,1],[3,3],[3,5],[4,1],[5,3]],"t":[[1,5],[2,4],[2,5]],"j":[[4,2],[4,3],[4,4]],"p":8},{"s":7,"w":[[1,1],[1,3],[1,4],[2,3],[3,3],[5,2],[5,3],[5,5]],"t":[[3,4],[4,4],[5,4]],"j":[[2,2],[3,1],[3,2]],"p":9},{"s":7,"w":[[1,1],[2,1],[2,4],[3,3],[4,3],[4,4]],"t":[[4,1],[4,2],[5,2]],"j":[[3,4],[3,5],[5,3]],"p":9},{"s":7,"w":[[1,5],[2,2],[2,5],[3,2],[3,4],[5,2]],"t":[[4,4],[4,5],[5,5]],"j":[[1,1],[1,2],[2,1]],"p":9},{"s":7,"w":[[1,3],[3,4],[3,5],[4,1],[4,5],[5,1],[5,2],[5,5]],"t":[[1,2],[2,2],[3,2]],"j":[[1,5],[2,4],[2,5]],"p":9},{"s":7,"w":[[2,2],[3,4],[3,5],[4,5],[5,1],[5,3]],"t":[[4,4],[5,4],[5,5]],"j":[[1,3],[1,4],[2,4]],"p":9},{"s":7,"w":[[2,1],[2,3],[2,4],[4,4],[5,1],[5,2]],"t":[[1,2],[1,3],[1,4]],"j":[[3,5],[4,5],[5,5]],"p":9},{"s":7,"w":[[1,1],[1,4],[1,5],[2,3],[4,1],[4,5],[5,4]],"t":[[3,2],[3,3],[3,4]],"j":[[3,2],[4,2],[5,2]],"p":9},{"s":7,"w":[[1,1],[1,2],[1,5],[2,1],[2,4],[3,3],[4,2],[5,4],[5,5]],"t":[[1,3],[1,4],[2,3]],"j":[[3,1],[4,1],[5,1]],"p":9},{"s":7,"w":[[1,1],[2,4],[3,4],[3,5],[4,2]],"t":[[1,3],[1,4],[1,5]],"j":[[4,4],[4,5],[5,5]],"p":9},{"s":7,"w":[[1,2],[1,4],[2,1],[2,4],[3,5],[5,1],[5,2]],"t":[[3,4],[4,4],[5,4]],"j":[[4,5],[5,4],[5,5]],"p":9},{"s":7,"w":[[2,3],[3,5],[4,1],[5,3],[5,4]],"t":[[4,2],[5,1],[5,2]],"j":[[1,3],[1,4],[1,5]],"p":10},{"s":7,"w":[[1,1],[1,2],[1,5],[2,2],[2,5],[4,4],[5,1],[5,5]],"t":[[2,1],[3,1],[4,1]],"j":[[3,4],[3,5],[4,5]],"p":10},{"s":7,"w":[[1,1],[1,3],[3,1],[3,2],[3,3],[3,4]],"t":[[4,1],[4,2],[5,2]],"j":[[1,4],[1,5],[2,5]],"p":10},{"s":7,"w":[[1,5],[2,2],[3,1],[3,2],[5,5]],"t":[[1,1],[1,2],[2,1]],"j":[[2,4],[3,4],[4,4]],"p":10},{"s":7,"w":[[1,4],[2,2],[3,2],[3,3],[4,3],[5,4],[5,5]],"t":[[3,1],[4,1],[4,2]],"j":[[1,1],[1,2],[1,3]],"p":11},{"s":7,"w":[[1,2],[2,1],[2,5],[3,5],[4,2],[4,4],[5,3],[5,5]],"t":[[3,2],[3,3],[3,4]],"j":[[4,1],[5,1],[5,2]],"p":11},{"s":7,"w":[[1,4],[2,3],[2,4],[3,1],[4,2],[4,3],[5,1],[5,2]],"t":[[5,3],[5,4],[5,5]],"j":[[1,2],[2,1],[2,2]],"p":11},{"s":7,"w":[[1,4],[2,4],[3,4],[4,2],[4,3],[4,4]],"t":[[5,3],[5,4],[5,5]],"j":[[2,3],[3,2],[3,3]],"p":12},{"s":7,"w":[[1,2],[1,4],[1,5],[3,1],[3,2],[3,3],[3,4],[4,3],[5,2]],"t":[[1,1],[2,1],[2,2]],"j":[[2,4],[5,3],[5,4]],"p":13},{"s":7,"w":[[1,1],[2,4],[3,2],[3,3],[3,4],[4,5]],"t":[[1,3],[1,4],[1,5]],"j":[[4,3],[5,3],[5,4]],"p":14},{"s":7,"w":[[1,2],[1,5],[2,3],[2,5],[3,3],[3,5],[4,1],[5,1],[5,2]],"t":[[2,1],[3,1],[3,2]],"j":[[1,3],[1,4],[2,4]],"p":14},{"s":7,"w":[[1,2],[2,3],[3,4],[5,1],[5,3],[5,5]],"t":[[1,4],[2,4],[2,5]],"j":[[1,1],[2,1],[2,2]],"p":14},{"s":7,"w":[[1,5],[2,2],[2,3],[3,2],[3,5],[4,3],[4,4],[5,4]],"t":[[4,1],[4,2],[5,1]],"j":[[2,4],[2,5],[3,4]],"p":15},{"s":8,"w":[[1,1],[1,3],[2,4],[3,1],[3,6],[5,5],[6,1],[6,5]],"t":[[1,2],[2,1],[2,2]],"j":[[1,6],[2,5],[2,6]],"p":11},{"s":8,"w":[[2,2],[2,3],[3,2],[3,5],[5,1],[5,4],[6,4],[6,5]],"t":[[1,4],[2,4],[3,4]],"j":[[4,6],[6,1],[6,2]],"p":11},{"s":8,"w":[[1,1],[1,4],[2,3],[2,6],[4,1],[4,4],[4,5],[5,2],[5,6],[6,4],[6,5]],"t":[[5,1],[6,1],[6,2]],"j":[[4,2],[4,3],[5,3]],"p":11},{"s":8,"w":[[2,1],[2,4],[4,3],[4,6],[5,3],[5,4],[5,5],[6,3]],"t":[[1,4],[1,5],[2,5]],"j":[[5,2],[6,1],[6,2]],"p":11},{"s":8,"w":[[1,5],[1,6],[2,5],[4,2],[4,3],[4,4],[5,2],[6,2],[6,5]],"t":[[5,4],[5,5],[5,6]],"j":[[2,3],[2,4],[3,3]],"p":11},{"s":8,"w":[[1,3],[1,6],[2,6],[3,4],[4,1],[4,3],[4,4],[5,1],[5,2],[5,3],[6,1],[6,3],[6,6]],"t":[[3,1],[3,2],[3,3]],"j":[[4,5],[5,5],[5,6]],"p":11},{"s":8,"w":[[1,1],[1,6],[3,2],[3,5],[3,6],[4,3],[5,4],[6,1],[6,2]],"t":[[2,2],[2,3],[3,3]],"j":[[3,1],[4,1],[5,1]],"p":12},{"s":8,"w":[[1,1],[1,2],[1,5],[2,5],[2,6],[3,2],[4,2],[4,3],[5,2],[5,4],[6,3]],"t":[[3,1],[4,1],[5,1]],"j":[[3,5],[4,5],[5,5]],"p":12},{"s":8,"w":[[2,4],[2,5],[3,1],[3,3],[4,6],[5,1],[5,2],[5,3],[5,6]],"t":[[1,3],[1,4],[1,5]],"j":[[3,5],[4,5],[5,5]],"p":12},{"s":8,"w":[[2,3],[2,4],[3,4],[3,5],[3,6],[4,4],[4,6],[5,2],[5,5],[6,3]],"t":[[1,5],[1,6],[2,6]],"j":[[4,1],[5,1],[6,1]],"p":12},{"s":8,"w":[[1,1],[1,6],[2,4],[3,1],[4,1],[4,3],[4,4],[4,5],[6,1],[6,2]],"t":[[5,3],[5,4],[6,3]],"j":[[1,2],[2,2],[3,2]],"p":13},{"s":8,"w":[[2,1],[2,6],[3,4],[4,1],[4,2],[4,4],[4,5],[4,6],[6,2]],"t":[[5,5],[5,6],[6,6]],"j":[[1,4],[1,5],[1,6]],"p":13},{"s":8,"w":[[1,1],[1,2],[2,1],[2,3],[2,4],[2,5],[3,1],[3,4],[4,4],[4,5],[5,3],[6,1],[6,3]],"t":[[1,3],[1,4],[1,5]],"j":[[6,4],[6,5],[6,6]],"p":13},{"s":8,"w":[[1,4],[1,5],[2,1],[3,5],[4,3],[4,4],[4,6],[5,5],[6,4],[6,5]],"t":[[5,1],[5,2],[5,3]],"j":[[1,6],[2,6],[5,4]],"p":13},{"s":8,"w":[[1,1],[1,4],[2,4],[2,5],[3,1],[3,3],[4,1],[4,6],[5,3],[5,4],[6,2],[6,5]],"t":[[4,2],[4,3],[5,2]],"j":[[1,6],[2,6],[3,6]],"p":13},{"s":8,"w":[[1,1],[1,2],[1,4],[1,5],[2,5],[3,3],[4,1],[4,3],[4,6],[5,2],[5,6],[6,6]],"t":[[2,6],[3,5],[3,6]],"j":[[2,2],[3,2],[4,2]],"p":14},{"s":8,"w":[[1,4],[1,5],[2,2],[2,3],[3,1],[3,5],[3,6],[4,4],[6,3]],"t":[[1,6],[2,5],[2,6]],"j":[[5,6],[6,5],[6,6]],"p":15},{"s":8,"w":[[1,4],[1,6],[2,1],[3,4],[4,3],[4,6],[5,1],[5,2],[6,2],[6,3],[6,5]],"t":[[5,5],[5,6],[6,6]],"j":[[3,2],[4,1],[4,2]],"p":15},{"s":8,"w":[[2,4],[3,2],[3,4],[3,6],[4,2],[4,3],[5,4],[6,6]],"t":[[4,5],[5,5],[6,5]],"j":[[2,1],[3,1],[4,1]],"p":16},{"s":8,"w":[[1,4],[2,2],[2,5],[3,2],[3,3],[3,4],[3,5],[4,5],[6,1],[6,3],[6,4],[6,6]],"t":[[1,1],[1,2],[1,3]],"j":[[4,6],[5,5],[5,6]],"p":16},{"s":8,"w":[[1,5],[2,3],[3,2],[3,3],[3,4],[4,3],[5,2],[6,2],[6,6]],"t":[[2,1],[3,1],[4,1]],"j":[[5,3],[6,3],[6,4]],"p":17},{"s":8,"w":[[1,6],[2,1],[3,2],[3,4],[3,5],[4,3],[5,2],[5,6],[6,2],[6,3],[6,6]],"t":[[1,3],[1,4],[2,4]],"j":[[5,5],[6,4],[6,5]],"p":18},{"s":8,"w":[[1,1],[2,1],[2,2],[2,5],[2,6],[3,4],[4,1],[4,5],[5,1],[5,5],[6,3]],"t":[[3,5],[3,6],[4,6]],"j":[[1,3],[1,4],[2,4]],"p":19},{"s":8,"w":[[2,5],[2,6],[4,1],[4,3],[4,4],[5,2],[5,6],[6,4],[6,5]],"t":[[1,3],[1,4],[1,5]],"j":[[5,1],[6,1],[6,2]],"p":20},{"s":8,"w":[[1,4],[1,5],[2,4],[2,5],[3,3],[4,3],[4,4],[5,2],[5,3],[5,4]],"t":[[2,1],[2,2],[3,1]],"j":[[1,6],[2,6],[3,6]],"p":22}];
+      const DIRS = [
+        { name: "UP", dr: -1, dc: 0, arrow: "↑" },
+        { name: "DOWN", dr: 1, dc: 0, arrow: "↓" },
+        { name: "LEFT", dr: 0, dc: -1, arrow: "←" },
+        { name: "RIGHT", dr: 0, dc: 1, arrow: "→" }
+      ];
+
+      function buildLevel(idx) {
+        const data = LEVELS[idx - 1];
+        const size = data.s;
+        const grid = Array.from({ length: size }, (_, r) =>
+          Array.from({ length: size }, (_, c) =>
+            r === 0 || c === 0 || r === size - 1 || c === size - 1 ? 1 : 0
+          )
+        );
+        for (const [r, c] of data.w) grid[r][c] = 1;
+        return {
+          id: idx,
+          size,
+          grid,
+          targets: data.t.map(([r, c]) => ({ r, c })),
+          jellies: data.j.map(([r, c]) => ({ r, c })),
+          par: data.p
+        };
+      }
+
+      function stepJellies(grid, jellies, dr, dc) {
+        const size = grid.length;
+        const moving = new Set(jellies.map((_, i) => i));
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const idx of Array.from(moving)) {
+            const j = jellies[idx];
+            const nr = j.r + dr;
+            const nc = j.c + dc;
+            if (nr < 0 || nc < 0 || nr >= size || nc >= size || grid[nr][nc] === 1) {
+              moving.delete(idx);
+              changed = true;
+              continue;
+            }
+            for (let k = 0; k < jellies.length; k++) {
+              if (!moving.has(k) && jellies[k].r === nr && jellies[k].c === nc) {
+                moving.delete(idx);
+                changed = true;
+                break;
+              }
+            }
+          }
+        }
+        if (moving.size === 0) return { moved: false, jellies };
+        const nextJellies = jellies.map((j, i) =>
+          moving.has(i) ? { r: j.r + dr, c: j.c + dc } : { r: j.r, c: j.c }
+        );
+        return { moved: true, jellies: nextJellies };
+      }
+
+      function isWin(jellies, targets) {
+        const tSet = new Set(targets.map(t => `${t.r},${t.c}`));
+        return jellies.length === targets.length && jellies.every(j => tSet.has(`${j.r},${j.c}`));
+      }
+
+      function encodeState(jellies) {
+        return jellies.map(j => `${j.r},${j.c}`).sort().join("|");
+      }
+
+      function findHint(level, currentJellies) {
+        const startKey = encodeState(currentJellies);
+        if (isWin(currentJellies, level.targets)) return null;
+        const queue = [{ jellies: currentJellies, firstDir: null, depth: 0 }];
+        const visited = new Set([startKey]);
+        let head = 0;
+        while (head < queue.length && head < 5500) {
+          const cur = queue[head++];
+          if (cur.depth >= 24) continue;
+          for (const d of DIRS) {
+            const res = stepJellies(level.grid, cur.jellies, d.dr, d.dc);
+            if (!res.moved) continue;
+            const key = encodeState(res.jellies);
+            if (visited.has(key)) continue;
+            visited.add(key);
+            const firstDir = cur.firstDir || d;
+            if (isWin(res.jellies, level.targets)) return firstDir;
+            queue.push({ jellies: res.jellies, firstDir, depth: cur.depth + 1 });
+          }
+        }
+        return null;
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            return {
+              currentLevel: Math.max(1, Math.min(100, d.currentLevel || 1)),
+              hints: typeof d.hints === "number" ? d.hints : 1,
+              completed: Array.isArray(d.completed) ? d.completed : []
+            };
+          }
+        } catch (e) {}
+        return { currentLevel: 1, hints: 1, completed: [] };
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+        } catch (e) {}
+      }
+
+      let save = loadSave();
+      let level = null;
+      let jellies = [];
+      let renderJellies = [];
+      let history = [];
+      let moves = 0;
+      let activeHintArrow = null;
+      let animPulse = 0;
+      let lastDir = { dr: 0, dc: 0 };
+
+      const canvas = document.getElementById("board");
+      const ctx = canvas.getContext("2d");
+      const difficultyLabel = document.getElementById("difficultyLabel");
+      const movesCount = document.getElementById("movesCount");
+      const hintsCount = document.getElementById("hintsCount");
+      const statusLine = document.getElementById("statusLine");
+      const winOverlay = document.getElementById("winOverlay");
+      const winText = document.getElementById("winText");
+      const levelsOverlay = document.getElementById("levelsOverlay");
+      const levelGrid = document.getElementById("levelGrid");
+
+      function getDifficultyName(n) {
+        if (n <= 15) return "Easy";
+        if (n <= 40) return "Medium";
+        if (n <= 75) return "Hard";
+        return "Expert";
+      }
+
+      function startLevel(num) {
+        save.currentLevel = num;
+        persistSave();
+        level = buildLevel(num);
+        jellies = level.jellies.map(j => ({ ...j }));
+        renderJellies = jellies.map(j => ({ r: j.r, c: j.c }));
+        history = [];
+        moves = 0;
+        activeHintArrow = null;
+        difficultyLabel.textContent = `${getDifficultyName(num)} • Level ${num} / 100`;
+        movesCount.textContent = moves;
+        hintsCount.textContent = save.hints;
+        statusLine.textContent = "Swipe or drag anywhere on the board to slide.";
+        winOverlay.classList.remove("show");
+      }
+
+      function performMove(dir) {
+        if (winOverlay.classList.contains("show") || levelsOverlay.classList.contains("show")) return;
+        const res = stepJellies(level.grid, jellies, dir.dr, dir.dc);
+        if (!res.moved) {
+          animPulse = 0.6;
+          lastDir = dir;
+          if (navigator.vibrate) navigator.vibrate(12);
+          statusLine.textContent = "Blocked! Try another direction.";
+          return;
+        }
+        history.push(jellies.map(j => ({ ...j })));
+        jellies = res.jellies;
+        moves++;
+        activeHintArrow = null;
+        animPulse = 1.0;
+        lastDir = dir;
+        movesCount.textContent = moves;
+        if (navigator.vibrate) navigator.vibrate(8);
+
+        if (isWin(jellies, level.targets)) {
+          const isFirstClear = !save.completed.includes(level.id);
+          if (isFirstClear) {
+            save.completed.push(level.id);
+            save.hints += 1;
+            winText.textContent = `Level ${level.id} cleared in ${moves} moves! +1 free hint added.`;
+          } else {
+            winText.textContent = `Level ${level.id} replayed in ${moves} moves!`;
+          }
+          persistSave();
+          hintsCount.textContent = save.hints;
+          setTimeout(() => winOverlay.classList.add("show"), 180);
+        } else {
+          statusLine.textContent = "Catch a piece on a wall to detach, slide beside to join!";
+        }
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function loop() {
+        if (level) {
+          // Smoothly interpolate visual jelly positions
+          for (let i = 0; i < jellies.length; i++) {
+            renderJellies[i].r += (jellies[i].r - renderJellies[i].r) * 0.34;
+            renderJellies[i].c += (jellies[i].c - renderJellies[i].c) * 0.34;
+          }
+          animPulse *= 0.82;
+          draw();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      function draw() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const n = level.size;
+        const pad = 16;
+        const cell = (w - pad * 2) / n;
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const x = pad + c * cell;
+            const y = pad + r * cell;
+            if (level.grid[r][c] === 1) {
+              ctx.fillStyle = "#334155";
+              roundRect(ctx, x + 2, y + 2, cell - 4, cell - 4, 11);
+              ctx.fill();
+              ctx.fillStyle = "#475569";
+              roundRect(ctx, x + 5, y + 5, cell - 10, cell - 15, 8);
+              ctx.fill();
+            } else {
+              ctx.fillStyle = (r + c) % 2 === 0 ? "#131c31" : "#162038";
+              roundRect(ctx, x + 1, y + 1, cell - 2, cell - 2, 8);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Draw strawberry targets
+        for (const t of level.targets) {
+          const cx = pad + t.c * cell + cell / 2;
+          const cy = pad + t.r * cell + cell / 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, cell * 0.3, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(251, 113, 133, 0.2)";
+          ctx.fill();
+          ctx.strokeStyle = "#fb7185";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.font = `${Math.floor(cell * 0.4)}px serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🍓", cx, cy + 2);
+        }
+
+        // Auto-join connectors when adjacent
+        ctx.fillStyle = "#10b981";
+        for (let i = 0; i < renderJellies.length; i++) {
+          for (let k = i + 1; k < renderJellies.length; k++) {
+            const a = renderJellies[i];
+            const b = renderJellies[k];
+            const dist = Math.hypot(a.r - b.r, a.c - b.c);
+            if (dist < 1.18) {
+              const ax = pad + a.c * cell + cell / 2;
+              const ay = pad + a.r * cell + cell / 2;
+              const bx = pad + b.c * cell + cell / 2;
+              const by = pad + b.r * cell + cell / 2;
+              ctx.strokeStyle = "#10b981";
+              ctx.lineWidth = cell * 0.56;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(bx, by);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw jelly blocks with squash & stretch
+        const sx = 1 + (lastDir.dc !== 0 ? animPulse * 0.08 : -animPulse * 0.06);
+        const sy = 1 + (lastDir.dr !== 0 ? animPulse * 0.08 : -animPulse * 0.06);
+
+        for (const j of renderJellies) {
+          const cx = pad + j.c * cell + cell / 2;
+          const cy = pad + j.r * cell + cell / 2;
+          const baseSize = cell - 12;
+          const bw = baseSize * sx;
+          const bh = baseSize * sy;
+          const x = cx - bw / 2;
+          const y = cy - bh / 2;
+
+          ctx.save();
+          ctx.shadowColor = "rgba(52, 211, 153, 0.45)";
+          ctx.shadowBlur = 14;
+          const grad = ctx.createLinearGradient(x, y, x, y + bh);
+          grad.addColorStop(0, "#6ee7b7");
+          grad.addColorStop(1, "#059669");
+          ctx.fillStyle = grad;
+          roundRect(ctx, x, y, bw, bh, 16);
+          ctx.fill();
+          ctx.restore();
+
+          // Gloss shine
+          ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+          roundRect(ctx, x + 8, y + 7, bw * 0.42, bh * 0.18, 6);
+          ctx.fill();
+        }
+
+        // Active hint badge
+        if (activeHintArrow) {
+          ctx.fillStyle = "rgba(251, 191, 36, 0.95)";
+          roundRect(ctx, w / 2 - 54, 16, 108, 42, 14);
+          ctx.fill();
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 20px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`HINT ${activeHintArrow.arrow}`, w / 2, 38);
+        }
+      }
+
+      // Pure Finger Swipe + Continuous Drag Controls
+      let dragAnchorX = null;
+      let dragAnchorY = null;
+      const STEP_THRESHOLD = 36;
+      const area = document.getElementById("gameArea");
+
+      area.addEventListener("pointerdown", e => {
+        dragAnchorX = e.clientX;
+        dragAnchorY = e.clientY;
+        area.setPointerCapture(e.pointerId);
+      });
+
+      area.addEventListener("pointermove", e => {
+        if (dragAnchorX === null || dragAnchorY === null) return;
+        const dx = e.clientX - dragAnchorX;
+        const dy = e.clientY - dragAnchorY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) >= STEP_THRESHOLD) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            performMove(dx > 0 ? DIRS[3] : DIRS[2]);
+          } else {
+            performMove(dy > 0 ? DIRS[1] : DIRS[0]);
+          }
+          dragAnchorX = e.clientX;
+          dragAnchorY = e.clientY;
+        }
+      });
+
+      const endDrag = () => {
+        dragAnchorX = null;
+        dragAnchorY = null;
+      };
+      area.addEventListener("pointerup", endDrag);
+      area.addEventListener("pointercancel", endDrag);
+
+      // Desktop keyboard support
+      window.addEventListener("keydown", e => {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") performMove(DIRS[0]);
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") performMove(DIRS[1]);
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") performMove(DIRS[2]);
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") performMove(DIRS[3]);
+      });
+
+      // Buttons
+      document.getElementById("resetBtn").addEventListener("click", () => startLevel(level.id));
+      document.getElementById("undoBtn").addEventListener("click", () => {
+        if (history.length === 0) return;
+        jellies = history.pop();
+        moves = Math.max(0, moves - 1);
+        movesCount.textContent = moves;
+        activeHintArrow = null;
+      });
+
+      document.getElementById("hintBtn").addEventListener("click", () => {
+        if (save.hints <= 0) {
+          statusLine.textContent = "No hints left! Clear a new level to earn +1 free hint.";
+          return;
+        }
+        const hint = findHint(level, jellies);
+        if (!hint) {
+          statusLine.textContent = "Dead-end! Tap Undo or Reset (no hint was spent).";
+          return;
+        }
+        save.hints -= 1;
+        persistSave();
+        hintsCount.textContent = save.hints;
+        activeHintArrow = hint;
+        statusLine.textContent = `Hint: Swipe ${hint.name} (${hint.arrow})`;
+      });
+
+      document.getElementById("nextLevelBtn").addEventListener("click", () => {
+        startLevel(Math.min(100, level.id + 1));
+      });
+      document.getElementById("winReplayBtn").addEventListener("click", () => startLevel(level.id));
+
+      document.getElementById("levelsBtn").addEventListener("click", () => {
+        levelGrid.innerHTML = "";
+        for (let i = 1; i <= 100; i++) {
+          const btn = document.createElement("button");
+          btn.textContent = i;
+          btn.className = "lvl-item";
+          if (i === level.id) btn.classList.add("current");
+          else if (save.completed.includes(i)) btn.classList.add("done");
+          btn.addEventListener("click", () => {
+            levelsOverlay.classList.remove("show");
+            startLevel(i);
+          });
+          levelGrid.appendChild(btn);
+        }
+        levelsOverlay.classList.add("show");
+      });
+
+      document.getElementById("closeLevelsBtn").addEventListener("click", () => {
+        levelsOverlay.classList.remove("show");
+      });
+
+      startLevel(save.currentLevel);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
